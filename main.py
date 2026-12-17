@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (
 
 
 APP_NAME = "Halftone 548"
+APP_VERSION = "0.3.0"
+APP_DISPLAY_NAME = f"{APP_NAME} v{APP_VERSION}"
 
 
 from halftone_engine import hex_to_rgb, make_halftone
@@ -54,7 +56,7 @@ class PreviewLabel(QLabel):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(APP_NAME)
+        self.setWindowTitle(APP_DISPLAY_NAME)
         self.resize(1180, 760)
         self.source_image = None
         self.result_image = None
@@ -68,7 +70,7 @@ class MainWindow(QMainWindow):
         root = QVBoxLayout(central)
 
         header = QHBoxLayout()
-        title = QLabel(APP_NAME)
+        title = QLabel(APP_DISPLAY_NAME)
         title.setStyleSheet("font-size: 24px; font-weight: 700;")
         subtitle = QLabel("Generador de semitonos para estampado DTF")
         subtitle.setStyleSheet("color: #777;")
@@ -358,7 +360,7 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName(APP_NAME)
+    app.setApplicationName(APP_DISPLAY_NAME)
     app.setStyle("Fusion")
     window = MainWindow()
     window.show()
