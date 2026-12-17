@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 
 APP_NAME = "Halftone 548"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 APP_DISPLAY_NAME = f"{APP_NAME} v{APP_VERSION}"
 
 
@@ -152,6 +152,13 @@ class MainWindow(QMainWindow):
         self.angle.setRange(0, 180)
         self.angle.setValue(45)
         hf.addRow("Ángulo:", self.angle)
+        self.profile_combo = QComboBox()
+        self.profile_combo.addItems(["Estándar", "Serigrafía DTF"])
+        self.profile_combo.setToolTip(
+            "Serigrafía DTF: trama más limpia, puntos definidos y separación entre puntos."
+        )
+        hf.addRow("Perfil de impresión:", self.profile_combo)
+        self.profile_combo.currentIndexChanged.connect(self.invalidate_result)
         self.shape_combo.currentIndexChanged.connect(self.invalidate_result)
         self.method_combo.currentIndexChanged.connect(self.invalidate_result)
         self.dot_size.valueChanged.connect(self.invalidate_result)
@@ -324,7 +331,8 @@ class MainWindow(QMainWindow):
                 contrast=self.contrast.value(),
                 angle=self.angle.value(),
                 tolerance=self.tolerance.value(),
-                mode=mode
+                mode=mode,
+                profile=self.profile_combo.currentText()
             )
             QApplication.restoreOverrideCursor()
             self.export_btn.setEnabled(True)
