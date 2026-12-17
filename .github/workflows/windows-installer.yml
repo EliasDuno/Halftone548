@@ -45,17 +45,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller fallo" }
           & $iscc "Halftone548.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup fallo" }
-          $installer = ".\\installer-output\\Halftone548_Setup.exe"
+          $installer = ".\\installer-output\\Halftone548_v0.4.0_Setup.exe"
           if (-not (Test-Path $installer)) { throw "No se genero el instalador esperado" }
           $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Halftone548_Setup.exe" | Set-Content -Encoding ascii ".\\installer-output\\SHA256SUMS.txt"
+          "$hash  Halftone548_v0.4.0_Setup.exe" | Set-Content -Encoding ascii ".\\installer-output\\SHA256SUMS.txt"
 
       - name: Publicar instalador como artefacto descargable
         uses: actions/upload-artifact@v4
         with:
-          name: Halftone548-Windows-x64
+          name: Halftone548-v0.4.0-Windows-x64
           path: |
-            installer-output/Halftone548_Setup.exe
+            installer-output/Halftone548_v0.4.0_Setup.exe
             installer-output/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
