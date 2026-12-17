@@ -1,7 +1,7 @@
 """Motor de semitonos de alta fidelidad para Halftone 548."""
 from __future__ import annotations
 import math
-from PIL import Image, ImageDraw, ImageResampling
+from PIL import Image, ImageDraw
 
 
 def hex_to_rgb(value: str) -> tuple[int, int, int]:
