@@ -48,6 +48,15 @@ class HalftoneEngineTests(unittest.TestCase):
         self.assertGreater(result.getchannel("A").getbbox()[3], 90)
         self.assertGreater(sum(1 for a in result.getchannel("A").getdata() if a > 0), 30)
 
+    def test_serigrafia_dtf_profile_exports_transparent_rgba(self):
+        result = make_halftone(
+            self.image, shirt_rgb=(0, 0, 0), size=6,
+            profile="Serigrafía DTF"
+        )
+        self.assertEqual(result.mode, "RGBA")
+        self.assertEqual(result.size, self.image.size)
+        self.assertIsNotNone(result.getchannel("A").getbbox())
+
     def test_invalid_hex_rejected(self):
         with self.assertRaises(ValueError):
             hex_to_rgb("no-es-color")
