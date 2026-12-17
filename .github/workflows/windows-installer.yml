@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "Halftone548_Codigo_Fuente_v0.2.zip"
+      - "main.py"
+      - "halftone_engine.py"
+      - "requirements.txt"
+      - "Halftone548.iss"
+      - "tests/**"
       - ".github/workflows/windows-installer.yml"
 
 permissions:
@@ -22,15 +26,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Descomprimir codigo fuente
-        shell: pwsh
-        run: |
-          Expand-Archive -Path ".\Halftone548_Codigo_Fuente_v0.2.zip" -DestinationPath ".\source" -Force
-
       - name: Instalar dependencias y ejecutar pruebas
         shell: pwsh
         run: |
-          Set-Location ".\source"
           python -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
           python -m unittest discover -s tests -v
 
@@ -41,24 +39,23 @@ jobs:
       - name: Compilar aplicacion e instalador
         shell: pwsh
         run: |
-          Set-Location ".\source"
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\\Inno Setup 6\\ISCC.exe" }
           python -m PyInstaller --clean --noconfirm --windowed --onedir --name Halftone548 main.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller fallo" }
           & $iscc "Halftone548.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup fallo" }
-          $installer = ".\installer-output\Halftone548_Setup.exe"
+          $installer = ".\\installer-output\\Halftone548_Setup.exe"
           if (-not (Test-Path $installer)) { throw "No se genero el instalador esperado" }
           $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Halftone548_Setup.exe" | Set-Content -Encoding ascii ".\installer-output\SHA256SUMS.txt"
+          "$hash  Halftone548_Setup.exe" | Set-Content -Encoding ascii ".\\installer-output\\SHA256SUMS.txt"
 
       - name: Publicar instalador como artefacto descargable
         uses: actions/upload-artifact@v4
         with:
           name: Halftone548-Windows-x64
           path: |
-            source/installer-output/Halftone548_Setup.exe
-            source/installer-output/SHA256SUMS.txt
+            installer-output/Halftone548_Setup.exe
+            installer-output/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
