@@ -1,4 +1,4 @@
-"""Motor de semitonos de alta fidelidad para Halftone 548."""
+"""Motor de semitonos para Halftone 548."""
 from __future__ import annotations
 import math
 from PIL import Image, ImageDraw
@@ -20,8 +20,8 @@ def _linear_channel(v: float) -> float:
 
 
 def _distance_rgb(a, b) -> float:
-    diffs = [(_linear_channel(x) - _linear_channel(y)) ** 2 for x, y in zip(a, b)]
-    return math.sqrt(sum(diffs) / 3.0) * 255.0
+    return math.sqrt(sum((_linear_channel(x) - _linear_channel(y)) ** 2
+                         for x, y in zip(a, b)) / 3.0) * 255.0
 
 
 def _smoothstep(edge0: float, edge1: float, value: float) -> float:
@@ -29,8 +29,8 @@ def _smoothstep(edge0: float, edge1: float, value: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def _draw_dot(draw, x, y, radius, color, shape, scale=2):
-    r = max(0.55, float(radius)) * scale
+def _draw_dot(draw, x, y, radius, color, shape, scale=3):
+    r = max(0.5, float(radius)) * scale
     cx, cy = x * scale, y * scale
     bounds = (round(cx-r), round(cy-r), round(cx+r), round(cy+r))
     if shape == "Cuadrado":
@@ -41,18 +41,16 @@ def _draw_dot(draw, x, y, radius, color, shape, scale=2):
 
 def make_halftone(image, shirt_rgb=(17, 17, 17), shape="Circular", size=8,
                   method="Tamaño variable", contrast=60, angle=45,
-                  tolerance=35, mode="integrado"):
-    """Genera una trama ordenada, muestreando tonos dentro de cada celda.
-
-    La cobertura media evita que trazos finos desaparezcan al promediar el
-    color con el fondo. El renderizado 2x suaviza los bordes de cada punto.
-    """
+                  tolerance=35, mode="integrado", profile="Estándar"):
+    """Genera semitonos RGBA con perfil estándar o trama optimizada para DTF."""
     if image is None:
         raise ValueError("No se recibió ninguna imagen.")
     if shape not in ("Circular", "Cuadrado"):
         raise ValueError("Forma de punto no reconocida.")
     if mode not in ("integrado", "eliminar"):
         raise ValueError("Modo de procesamiento no reconocido.")
+    if profile not in ("Estándar", "Serigrafía DTF"):
+        raise ValueError("Perfil de impresión no reconocido.")
 
     src = image.convert("RGBA")
     w, h = src.size
@@ -60,26 +58,34 @@ def make_halftone(image, shirt_rgb=(17, 17, 17), shape="Circular", size=8,
         raise ValueError("La imagen no tiene dimensiones válidas.")
 
     pixels = src.load()
-    pitch = max(4, int(round(float(size))))
-    max_radius = pitch * 0.47
-    tolerance = max(1.0, float(tolerance))
+    pitch = max(3, int(round(float(size))))
     shirt = tuple(max(0, min(255, int(c))) for c in shirt_rgb)
+    tolerance = max(1.0, float(tolerance))
     contrast = max(10.0, min(150.0, float(contrast)))
     gamma = 1.20 - ((contrast - 10.0) / 140.0) * 0.45
 
-    out_hi = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
+    # DTF: trama más limpia, puntos con separación y menos puntos residuales.
+    if profile == "Serigrafía DTF":
+        max_radius = pitch * 0.43
+        min_coverage = 0.075
+        sample_scale = 3
+        low_factor, high_factor = (0.55, 1.45) if mode == "integrado" else (0.75, 1.25)
+        min_radius = 0.78
+    else:
+        max_radius = pitch * 0.47
+        min_coverage = 0.025
+        sample_scale = 2
+        low_factor, high_factor = (0.45, 1.65) if mode == "integrado" else (0.70, 1.30)
+        min_radius = 0.65
+
+    out_hi = Image.new("RGBA", (w * sample_scale, h * sample_scale), (0, 0, 0, 0))
     draw = ImageDraw.Draw(out_hi)
     rad = math.radians(float(angle))
     ca, sa = math.cos(rad), math.sin(rad)
     cx, cy = w / 2.0, h / 2.0
     extent = int(math.hypot(w, h) / 2) + pitch
     sample_step = max(1, pitch // 4)
-    alpha_cutoff = 48
-
-    if mode == "integrado":
-        low, high = tolerance * 0.45, tolerance * 1.65
-    else:
-        low, high = tolerance * 0.70, tolerance * 1.30
+    low, high = tolerance * low_factor, tolerance * high_factor
 
     bayer = ((0, 8, 2, 10), (12, 4, 14, 6),
              (3, 11, 1, 9), (15, 7, 13, 5))
@@ -88,7 +94,7 @@ def make_halftone(image, shirt_rgb=(17, 17, 17), shape="Circular", size=8,
         for gx in range(-extent, extent + pitch, pitch):
             x = int(round(cx + gx * ca - gy * sa))
             y = int(round(cy + gx * sa + gy * ca))
-            if x < 0 or y < 0 or x >= w or y >= h:
+            if not (0 <= x < w and 0 <= y < h):
                 continue
 
             x0, x1 = max(0, x - pitch // 2), min(w, x + pitch // 2 + 1)
@@ -101,7 +107,7 @@ def make_halftone(image, shirt_rgb=(17, 17, 17), shape="Circular", size=8,
                 for xx in range(x0, x1, sample_step):
                     r, g, b, a = pixels[xx, yy]
                     sample_count += 1
-                    if a < alpha_cutoff:
+                    if a < 48:
                         continue
                     alpha = a / 255.0
                     tone = _smoothstep(low, high, _distance_rgb((r, g, b), shirt))
@@ -118,7 +124,7 @@ def make_halftone(image, shirt_rgb=(17, 17, 17), shape="Circular", size=8,
                 continue
 
             coverage = (coverage_sum / sample_count) ** gamma
-            if coverage < 0.025:
+            if coverage < min_coverage:
                 continue
 
             if method != "Tamaño variable":
@@ -126,15 +132,20 @@ def make_halftone(image, shirt_rgb=(17, 17, 17), shape="Circular", size=8,
                 by = (gy // pitch) % 4
                 if coverage <= (bayer[int(by)][int(bx)] + 0.5) / 16.0:
                     continue
-                radius = max(0.65, max_radius * 0.43)
+                radius = max_radius * (0.52 if profile == "Serigrafía DTF" else 0.43)
             else:
-                radius = max_radius * math.sqrt(coverage)
-                if radius < 0.65:
+                # Remapea la cobertura para evitar puntos microscópicos en DTF.
+                if profile == "Serigrafía DTF":
+                    normalized = (coverage - min_coverage) / (1.0 - min_coverage)
+                    radius = max_radius * math.sqrt(max(0.0, normalized))
+                else:
+                    radius = max_radius * math.sqrt(coverage)
+                if radius < min_radius:
                     continue
 
             color = (int(round(cr / color_weight)),
                      int(round(cg / color_weight)),
                      int(round(cb / color_weight)))
-            _draw_dot(draw, x, y, radius, color, shape, scale=2)
+            _draw_dot(draw, x, y, radius, color, shape, scale=sample_scale)
 
     return out_hi.resize((w, h), Image.Resampling.LANCZOS)
