@@ -4,11 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "main.py"
-      - "halftone_engine.py"
-      - "requirements.txt"
-      - "Halftone548.iss"
-      - "tests/**"
+      - "Halftone548_Codigo_Fuente_v0.2.zip"
       - ".github/workflows/windows-installer.yml"
 
 permissions:
@@ -26,9 +22,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Descomprimir codigo fuente
+        shell: pwsh
+        run: |
+          Expand-Archive -Path ".\Halftone548_Codigo_Fuente_v0.2.zip" -DestinationPath ".\source" -Force
+
       - name: Instalar dependencias y ejecutar pruebas
         shell: pwsh
         run: |
+          Set-Location ".\source"
           python -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
           python -m unittest discover -s tests -v
 
@@ -39,6 +41,7 @@ jobs:
       - name: Compilar aplicacion e instalador
         shell: pwsh
         run: |
+          Set-Location ".\source"
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
           python -m PyInstaller --clean --noconfirm --windowed --onedir --name Halftone548 main.py
@@ -55,7 +58,7 @@ jobs:
         with:
           name: Halftone548-Windows-x64
           path: |
-            installer-output/Halftone548_Setup.exe
-            installer-output/SHA256SUMS.txt
+            source/installer-output/Halftone548_Setup.exe
+            source/installer-output/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
