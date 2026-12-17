@@ -2,6 +2,14 @@ name: Construir instalador Windows
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "main.py"
+      - "halftone_engine.py"
+      - "requirements.txt"
+      - "Halftone548.iss"
+      - "tests/**"
+      - ".github/workflows/windows-installer.yml"
 
 permissions:
   contents: read
@@ -18,16 +26,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Descomprimir proyecto
-        shell: pwsh
-        run: |
-          Expand-Archive -Path ".\Halftone548_Local_Desarrollo_v0.2.zip" -DestinationPath ".\source" -Force
-          Set-Location ".\source\Halftone548_Local"
-
       - name: Instalar dependencias y ejecutar pruebas
         shell: pwsh
         run: |
-          Set-Location ".\source\Halftone548_Local"
           python -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
           python -m unittest discover -s tests -v
 
@@ -38,7 +39,6 @@ jobs:
       - name: Compilar aplicacion e instalador
         shell: pwsh
         run: |
-          Set-Location ".\source\Halftone548_Local"
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
           python -m PyInstaller --clean --noconfirm --windowed --onedir --name Halftone548 main.py
@@ -55,7 +55,7 @@ jobs:
         with:
           name: Halftone548-Windows-x64
           path: |
-            source/Halftone548_Local/installer-output/Halftone548_Setup.exe
-            source/Halftone548_Local/installer-output/SHA256SUMS.txt
+            installer-output/Halftone548_Setup.exe
+            installer-output/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
