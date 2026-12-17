@@ -1,5 +1,5 @@
 #define MyAppName "Halftone 548"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "Halftone 548"
 #define MyAppExeName "Halftone548.exe"
 [Setup]
@@ -12,7 +12,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=installer-output
-OutputBaseFilename=Halftone548_Setup
+OutputBaseFilename=Halftone548_v0.3.0_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
