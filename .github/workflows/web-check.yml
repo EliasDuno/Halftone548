@@ -1,0 +1,30 @@
+name: Halftone 548 Web checks
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/web-check.yml"
+  push:
+    branches:
+      - web-v1.0
+    paths:
+      - "web/**"
+      - ".github/workflows/web-check.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check web/app.js
+      - name: Verify static app files
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          grep -q 'Serigrafía DTF' web/index.html
